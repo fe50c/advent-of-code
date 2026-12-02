@@ -1,83 +1,64 @@
-#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
-struct counter {
-    int data;
-    int count;
-};
-typedef struct counter counter;
-size_t SIZE = 8192;
+#define SIZE 2048 // Strictly greater than wc -l INFILE
+#define INFILE "input/1.1"
+#define INSIZE (SIZE * 4) // Strictly greater than wc -c INFILE
+#define MIN 100           // I give up on trying to make this work with
+#define MAX 999           // numbers arbitrarily large
+#define MINRES (MIN * (MIN + 1) * (MIN + 2))
 
-bool incr(counter *ls, int a, int len) {
-    for (int i = 0; i < len; i++) {
-        if (ls[i].data == a) {
-            ls[i].count += 1;
-            return true;
-        }
-    }
-    return false;
-}
-
-void sw(int *a, int *b) {
-    int temp = *a;
-    *a = *b;
-    *b = temp;
-}
+static char input[INSIZE];
+static int nums[MAX - MIN + 1];
+static int smun[MAX - MIN + 1]; // smuNums
+static char *eof;
 
 int main() {
-    FILE *infile = fopen("../input/1.1", "r");
-    if (infile == NULL) {
-        infile = fopen("input/1.1", "r");
-    }
-    char buf[128];
-    char *end;
-    int input[SIZE];
-
-    if (infile == NULL) {
-        printf("Can't open 1.1 input, is it missing?");
+    FILE *infile = fopen("../" INFILE, "rb");
+    if (!infile)
+        infile = fopen(INFILE, "rb");
+    if (!infile) {
+        printf("Can't open " INFILE);
         return 1;
     }
-    int inputs = 0;
-    while (fgets(buf, sizeof(buf), infile)) {
-        buf[strlen(buf) - 1] = 0; // '\n' -> ''
-        input[inputs] = (int)strtol(buf, &end, 10);
-        inputs++;
-    }
+    fread(input, sizeof input, 1, infile);
     if (ferror(infile)) {
         printf("Reading input failed");
+        return 1;
+    } else if (!feof(infile)) {
+        printf("Input larger than SIZE (%i)", INSIZE);
         return 1;
     }
     fclose(infile);
 
-    counter counts[SIZE];
-    int countend = 0;
-    for (int i = 0; i < inputs; i++) {
-        if (!incr(counts, input[i], countend)) {
-            counts[countend] = (counter){input[i], 1};
-            countend += 1;
-        }
+    for (int i = 0; i <= MAX - MIN; i++) {
+        nums[i] = 0;
+        smun[i] = 1;
     }
 
-    int a, b, c;
-    int d, e, f;
-    for (int i = 0; i <= countend; i++) {
-        int ta, tb;
-        ta = counts[i].data;
-        tb = counts[i].count;
-        if (tb > d) {
-            sw(&ta, &a);
-            sw(&tb, &d);
-        }
-        if (tb > e) {
-            sw(&ta, &b);
-            sw(&tb, &e);
-        }
-        if (tb > f) {
-            sw(&ta, &c);
-            sw(&tb, &f);
-        }
+    int cur = 0;
+    while (cur < INSIZE) {
+        if (!input[cur + 3])
+            break;
+        nums[strtol(&input[cur], &eof, 10) - MIN] += 1;
+        cur += 4;
     }
-	printf("%i\n", a*b*c);
+
+    for (int i = 0; i <= MAX - MIN; i++)
+        if (nums[i])
+            smun[nums[i]] *= (i + MIN);
+
+    int partone = 1;
+    int pt = MAX - MIN;
+    while (partone < MINRES && pt >= 0) {
+        partone *= smun[pt];
+        pt--;
+    }
+	int parttwo = 1;
+	pt = 0;
+    while (parttwo < MINRES && pt <= MAX - MIN) {
+        parttwo *= smun[pt];
+        pt++;
+    }
+    printf("1: %i; 2: %i\n", partone, parttwo);
 }
