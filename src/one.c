@@ -60,5 +60,5 @@ int main() {
         parttwo *= smun[pt];
         pt++;
     }
-    printf("1: %i; 2: %i\n", partone, parttwo);
+    printf("#1; 1: %i; 2: %i\n", partone, parttwo);
 }
