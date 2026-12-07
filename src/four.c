@@ -24,85 +24,46 @@ int ord(char c) {
         return 0;
     }
 }
-int dro(int c) {
-    switch (c) {
-    case 1:
-        return 'r';
-    case 2:
-        return 'o';
-    case 4:
-        return 'y';
-    case 8:
-        return 'g';
-    case 16:
-        return 'b';
-    case 32:
-        return 'v';
-    case 63:
-        return '?';
-    default:
-        return '\0';
-    }
-}
 
 /*
- * 9130 is too high :/
+ * 23980 too high
  */
 
 static char input[SIZE];
 static int instructions[SIZE];
-static int buf[SIZE]; // Only needs to be GEQ longest line, but idgaf
+static int buf[SIZE];
 static int candidate[SIZE];
 static int result = 0;
+static int bigresult = 0;
 
 static char HELP[SIZE];
 
+void clear() {
+    for (int i = 0; i < SIZE; i++) {
+        candidate[i] = 63;
+    }
+}
+
 int fit(int buf[], int length, int candidate[]) {
-    int matched = -1;
-    int assumption = -1;
-    for (int i = 0; i < length; i++) {
-        if (matched < 0) {
-            printf(">");
-            candidate[i] = buf[i];
-            matched++;
-            continue;
+    int matched;
+    for (int pane = 1; pane <= length; pane++) {
+        clear();
+        for (int i = 0; i < pane; i++) {
+            candidate[i] = 63;
         }
-        if (buf[i] & candidate[i % (matched + 1)]) {
-            printf(".");
-            candidate[i % (matched + 1)] &= buf[i];
-            assumption = i;
-            continue;
-        } else {
-            printf("!");
-            if (assumption >= 0) {
-                for (int j = 0; j <= assumption; j++) {
-                    candidate[j] = buf[j];
-                }
-                for (int j = assumption + 1; j <= i; j++) {
-                    candidate[j] = 0;
-                }
-                if (buf[i] != 63) {
-                    i = assumption;
-                    matched = assumption;
-                } else {
-                    i = assumption - 1;
-                    matched = assumption - 1;
-                }
-                assumption = -1;
-            } else {
-                for (int j = 0; j <= i; j++) {
-                    candidate[j] = buf[j];
-                }
-                matched = i;
+        matched = pane;
+        // Try fitting with window size <pane>
+        for (int i = 0; i < length; i++) {
+            if (!(buf[i] & candidate[i % pane]) && buf[i] != 63) {
+                goto out;
             }
+            candidate[i % pane] &= buf[i];
         }
+        break;
+    out:
+        continue;
     }
-    for (int i = 0; i < length; i++) {
-        HELP[i] = dro(candidate[i]);
-        HELP[i + 1] = '\0';
-    }
-    printf(" - %s", HELP);
-    return matched + 1;
+    return matched;
 }
 
 int main(int argc, char *argv[]) {
@@ -127,18 +88,32 @@ int main(int argc, char *argv[]) {
 
     int j = 0;
     for (int i = 0; i < SIZE; i++) {
-        if (!input[i])
+        if (!input[i]) {
             break;
+        }
         while (input[i] && input[i] != '\n') {
             buf[i - j] = ord(input[i]);
             i++;
         }
-        input[i] = '\0';
-        printf("starting match on %s: ", &input[j]);
         result += fit(buf, i - j, candidate);
-        printf("\n");
         j = i + 1;
     }
 
-    printf("#4; 1: %i, 2: \n", result);
+    j = 0;
+    for (int i = 0; i < SIZE; i++) {
+        if (!input[i]) {
+            goto donely;
+        }
+        if (input[i] == '\n') {
+            j--;
+        } else {
+            buf[i + j] = ord(input[i]);
+        }
+        continue;
+    donely:
+        bigresult = fit(buf, i + j, candidate);
+        break;
+    }
+
+    printf("#4; 1: %i, 2: %i\n", result, bigresult);
 }
